@@ -14,24 +14,24 @@
  */
 package org.apereo.portal.portlets.dynamicskin.storage.s3;
 
-import com.amazonaws.auth.AWSCredentials;
-import com.amazonaws.auth.AWSCredentialsProvider;
-import com.amazonaws.auth.AWSCredentialsProviderChain;
-import com.amazonaws.services.s3.AmazonS3Client;
 import org.apache.commons.lang.builder.ToStringBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.services.s3.S3Client;
 
 /**
  * Class to encapsulate the AWS credential properties, with the properties read in from a properties
- * file and auto-injected by Spring. This class implements the {@link AWSCredentials} interface and
- * can therefore be injected as credentials into a {@link AmazonS3Client}. If a credential property
+ * file and auto-injected by Spring. This class implements the {@link AwsCredentialsProvider} interface and
+ * can therefore be injected as credentials into a {@link S3Client}. If a credential property
  * has no value in the properties file, then it's value will be set to null so that this class can
- * be returned by a {@link AWSCredentialsProvider} as part of a {@link AWSCredentialsProviderChain},
- * which expects null values to be returned when the provider is unable to find credentials.
+ * be used as part of a credentials provider chain, which expects null values to be returned when
+ * the provider is unable to find credentials.
  */
 @Component
-public class AwsCredentialsConfig implements AWSCredentials {
+public class AwsCredentialsConfig implements AwsCredentialsProvider {
 
     @Value("${dynamic-skin.aws.access-key-id:#{null}}")
     private String accessKeyId;
@@ -53,12 +53,10 @@ public class AwsCredentialsConfig implements AWSCredentials {
     }
 
     @Override
-    public String getAWSAccessKeyId() {
-        return this.accessKeyId;
-    }
-
-    @Override
-    public String getAWSSecretKey() {
-        return this.secretAccessKey;
+    public AwsCredentials resolveCredentials() {
+        if (this.accessKeyId != null && this.secretAccessKey != null) {
+            return AwsBasicCredentials.create(this.accessKeyId, this.secretAccessKey);
+        }
+        return null;
     }
 }
