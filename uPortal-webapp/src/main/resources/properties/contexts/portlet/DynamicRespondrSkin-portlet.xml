@@ -55,19 +55,31 @@
      |            <readOnly>true</readOnly>
      |            <value>myskin.css</value>
      |        </portlet-preference>
+     | 4. Configure the AWS region in portal.properties:
+     |        dynamic-skin.service.aws.s3.region=us-east-1
+     | 5. Create an S3Client bean. For example, using a factory bean or Java configuration:
+     |
+     |    Option A - Java Configuration (recommended):
+     |    Create a @Configuration class with:
+     |        @Bean
+     |        public S3Client s3Client(AwsCredentialsConfig credentialsConfig,
+     |                                  @Value("${dynamic-skin.service.aws.s3.region:us-east-1}") String region) {
+     |            S3ClientBuilder builder = S3Client.builder()
+     |                    .region(Region.of(region));
+     |            if (credentialsConfig != null) {
+     |                builder.credentialsProvider(credentialsConfig);
+     |            }
+     |            return builder.build();
+     |        }
+     |
+     |    Option B - Default credentials chain (uses environment variables, IAM roles, etc.):
+     |        @Bean
+     |        public S3Client s3Client(@Value("${dynamic-skin.service.aws.s3.region:us-east-1}") String region) {
+     |            return S3Client.builder()
+     |                    .region(Region.of(region))
+     |                    .build();
+     |        }
      +-->
-    <!--
-    <bean id="amazonS3Client" class="com.amazonaws.services.s3.AmazonS3Client">
-    -->
-        <!--
-         | Uncomment this only if the aws-credentials.properties file (or an overrides.properties file) will be used to retrieve the
-         | credentials. Otherwise, the default behavior (which searches a number of sources) will be used.
-         | See: http://docs.aws.amazon.com/AWSJavaSDK/latest/javadoc/com/amazonaws/services/s3/AmazonS3Client.html#AmazonS3Client()
-         +-->
-         <!--<constructor-arg ref="awsCredentialsConfig" />-->
-    <!--
-    </bean>
-    -->
 
     <bean parent="primaryPropertyPlaceholderConfigurer" />
 
